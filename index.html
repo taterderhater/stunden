@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#121016">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Stunden &amp; Lohn</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ruhig, präzise, wie ein gutes Lohnbüro bei Nacht
+   IDEA: eine Stempelkarte, die gleichzeitig Kontoauszug ist
+   PICTURE: großes geschätztes Netto plus Wochenbalken mit 20-h-Linie
+   COLOUR and TYPE: tiefes Pflaumengrau, Koralle als Akzent, Mint für Plus; Manrope, Ziffern tabellarisch
+   LAYOUT: eine Spalte am Handy, zwei ab 900px (Monat links, Erfassen rechts) */
+:root{color-scheme:dark;--bg:#121016;--sf:#1c1922;--sf2:#25212c;--ln:#332e3b;--ink:#f3eff7;--mu:#a69fb0;--ac:#ff7a59;--pl:#6fd6b0;--mi:#ff8fa3;--r:14px}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;padding:16px max(4vw,16px) 8px;max-width:1240px;margin:auto}
+h1{font-size:20px;margin:0;font-weight:800}
+h2{font-size:18px;margin:0 0 12px;font-weight:800}
+nav{display:flex;gap:4px;background:var(--sf);padding:4px;border-radius:999px}
+nav a{color:var(--mu);text-decoration:none;padding:8px 14px;border-radius:999px;font-weight:600;font-size:15px;min-height:40px;display:flex;align-items:center}
+nav a.on{background:var(--sf2);color:var(--ink)}
+.pill{font-size:13px;color:var(--mu);display:flex;align-items:center;gap:6px}
+.pill i{width:8px;height:8px;border-radius:50%;background:var(--mu)}
+.pill.ok i{background:var(--pl)}.pill.lo i{background:var(--ac)}
+main{max-width:1240px;margin:auto;padding:8px max(4vw,16px) 48px}
+.view{display:none}.view.on{display:block}
+.grid{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.grid{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:start}}
+.card{background:var(--sf);border:1px solid var(--ln);border-radius:var(--r);padding:18px}
+.mnav{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.mnav b{flex:1;font-size:18px;text-align:center}
+button,.btn{font:inherit;font-weight:600;color:var(--ink);background:var(--sf2);border:1px solid var(--ln);border-radius:10px;min-height:44px;padding:0 16px;cursor:pointer}
+button.pri{background:var(--ac);border-color:var(--ac);color:#1a0e0a}
+button.ghost{background:none}
+button.sm{min-height:36px;padding:0 10px;font-size:14px}
+button:focus-visible,input:focus-visible,select:focus-visible,nav a:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.hero{display:grid;gap:4px}
+.lbl{font-size:13px;color:var(--mu)}
+.big{font-size:clamp(40px,11vw,64px);font-weight:800;line-height:1.05;letter-spacing:-.02em}
+.est{font-size:13px;color:var(--mu)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:16px 0}
+.kpi{background:var(--sf2);border-radius:10px;padding:10px 12px}
+.kpi b{display:block;font-size:20px;white-space:nowrap}
+.plus{color:var(--pl)}.minus{color:var(--mi)}
+.weeks{display:grid;gap:8px;margin-top:6px}
+.wk{display:grid;grid-template-columns:72px minmax(0,1fr) 64px;gap:10px;align-items:center;font-size:14px}
+.bar{position:relative;height:22px;background:var(--sf2);border-radius:6px;overflow:hidden}
+.bar span{position:absolute;inset:0 auto 0 0;background:var(--pl);border-radius:6px;transition:width .4s}
+.bar span.warn{background:var(--ac)}
+.bar em{position:absolute;top:0;bottom:0;width:2px;background:var(--ink);opacity:.55}
+.wk .r{text-align:right;white-space:nowrap}
+.lec{font-size:11px;color:var(--mu);display:block}
+.alert{background:#3a1e22;border:1px solid var(--ac);color:var(--ink);border-radius:10px;padding:10px 14px;margin:12px 0;font-size:15px}
+.ded{width:100%;border-collapse:collapse;font-size:15px;margin-top:8px}
+.ded td{padding:6px 0;border-bottom:1px solid var(--ln)}
+.ded td:last-child{text-align:right;white-space:nowrap}
+.ded tr.t td{font-weight:800;border:0;padding-top:10px}
+form{display:grid;gap:12px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px}
+label{display:grid;gap:4px;font-size:13px;color:var(--mu)}
+input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--sf2);border:1px solid var(--ln);border-radius:10px;min-height:44px;padding:0 12px;width:100%}
+input[type=checkbox]{width:22px;min-height:22px;accent-color:var(--ac)}
+.chk{display:flex;gap:10px;align-items:center;font-size:15px;color:var(--ink)}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{flex:1}
+.seg button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--ln);cursor:pointer}
+.list .d{font-weight:800;font-size:20px;line-height:1}.list .d small{display:block;font-size:12px;color:var(--mu);font-weight:600}
+.list .n{font-size:13px;color:var(--mu);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list .h{font-weight:800;white-space:nowrap}
+.tag{font-size:12px;border-radius:6px;padding:1px 6px;background:var(--sf2);color:var(--mu);margin-left:6px}
+.tag.u{color:var(--pl)}.tag.k{color:var(--mi)}
+.empty{color:var(--mu);padding:16px 0}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.scroll{overflow-x:auto}
+table.yr{width:100%;border-collapse:collapse;font-size:15px;min-width:640px}
+.yr th,.yr td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--ln);white-space:nowrap}
+.yr th:first-child,.yr td:first-child{text-align:left}
+.yr th{color:var(--mu);font-weight:600;font-size:13px}
+.yr tr.t td{font-weight:800}
+.sem{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:end;margin-bottom:8px}
+.note{font-size:13px;color:var(--mu);margin:8px 0 0}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;display:none;gap:12px;align-items:center;font-weight:600;z-index:9;max-width:92vw}
+#toast button{min-height:34px;background:var(--bg);color:var(--ink);border:0}
+textarea{width:100%;min-height:140px;background:var(--sf2);color:var(--ink);border:1px solid var(--ln);border-radius:10px;font:13px/1.4 ui-monospace,monospace;padding:10px}
+@media(prefers-reduced-motion:reduce){.bar span{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Stunden &amp; Lohn</h1>
+  <nav><a href="#monat" data-v="monat">Monat</a><a href="#jahr" data-v="jahr">Jahr</a><a href="#einstellungen" data-v="einstellungen">Einstellungen</a></nav>
+  <span class="pill" id="sync"><i></i><span>Verbinde…</span></span>
+</header>
+<main>
+<section class="view" id="v-monat">
+  <div class="grid">
+    <div class="card">
+      <div class="mnav"><button class="ghost" id="prev" aria-label="Vorheriger Monat">‹</button><b id="mname"></b><button class="ghost" id="next" aria-label="Nächster Monat">›</button></div>
+      <div class="hero">
+        <span class="lbl">Netto (geschätzt) für diesen Monat</span>
+        <span class="big" id="net">–</span>
+        <span class="est" id="netsub"></span>
+      </div>
+      <div class="kpis" id="kpis"></div>
+      <div id="warn"></div>
+      <h2>Stunden pro Woche</h2>
+      <div class="weeks" id="weeks"></div>
+      <p class="note">Weiße Linie = 20 h. In der Vorlesungszeit sollten es höchstens 20 h pro Woche sein.</p>
+      <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:600">Abzüge im Detail</summary><table class="ded" id="ded"></table>
+      <p class="note">Schätzung nach Lohnsteuertarif 2026, Werkstudenten-Regel (nur Rentenversicherung) und Übergangsbereich. Deine echte Abrechnung kann abweichen.</p></details>
+    </div>
+    <div class="grid" style="grid-template-columns:minmax(0,1fr)">
+      <div class="card">
+        <h2 id="ftitle">Eintrag hinzufügen</h2>
+        <form id="f">
+          <div class="seg" id="kind"><button type="button" data-k="a" class="on">Arbeit</button><button type="button" data-k="u">Urlaub</button><button type="button" data-k="k">Krank</button></div>
+          <label>Datum<input type="date" id="fd" required></label>
+          <div class="row" id="times"><label>Beginn<input type="time" id="fs" value="08:00"></label><label>Ende<input type="time" id="fe" value="14:00"></label><label>Pause (Min.)<input type="number" id="fp" min="0" step="5" value="0" inputmode="numeric"></label></div>
+          <label>Notiz<input id="fn" placeholder="z. B. Frühschicht, Inventur" maxlength="120"></label>
+          <div class="est" id="fprev"></div>
+          <div class="acts"><button class="pri" type="submit" id="fsave">Speichern</button><button type="button" class="ghost" id="fcancel" hidden>Abbrechen</button><button type="button" class="ghost" id="fdel" hidden>Löschen</button></div>
+        </form>
+      </div>
+      <div class="card">
+        <h2>Einträge</h2>
+        <ul class="list" id="list"></ul>
+      </div>
+      <div class="card">
+        <h2>Exportieren</h2>
+        <div class="acts"><button id="xpdf">PDF (Monat)</button><button id="xcsv">CSV (Monat)</button><button id="xcopy">Monat kopieren</button></div>
+        <div id="xout"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="v-jahr">
+  <div class="card">
+    <div class="mnav"><button class="ghost" id="yprev" aria-label="Vorheriges Jahr">‹</button><b id="yname"></b><button class="ghost" id="ynext" aria-label="Nächstes Jahr">›</button></div>
+    <div class="kpis" id="ykpis"></div>
+    <div class="scroll"><table class="yr" id="ytab"></table></div>
+    <div class="acts" style="margin-top:14px"><button id="ycsv">CSV (Jahr)</button><button id="ypdf">PDF (Jahr)</button></div>
+    <p class="note">Monate ohne Einträge zählen nicht zum Stundenkonto.</p>
+  </div>
+</section>
+
+<section class="view" id="v-einstellungen">
+  <div class="grid">
+    <div class="card">
+      <h2>Vertrag</h2>
+      <form id="sf" onsubmit="return false">
+        <div class="row">
+          <label>Wochenstunden<input type="number" step="0.5" data-k="wh" inputmode="decimal"></label>
+          <label>Arbeitstage pro Woche<input type="number" step="1" min="1" max="6" data-k="tage" inputmode="numeric"></label>
+        </div>
+        <div class="row">
+          <label>Monatsgehalt brutto (€)<input type="number" step="0.01" data-k="gehalt" inputmode="decimal"></label>
+          <label>Stundenlohn brutto (€)<input type="number" step="0.01" data-k="rate" inputmode="decimal"></label>
+        </div>
+        <label>Überstunden
+          <select data-k="ot"><option value="paid">werden ausgezahlt</option><option value="konto">bleiben auf dem Stundenkonto</option></select></label>
+        <div class="row">
+          <label>Zuschlag Überstunden (%)<input type="number" step="1" min="0" data-k="zus" inputmode="numeric"></label>
+          <label>Urlaubstage pro Jahr<input type="number" step="1" min="0" data-k="urlaub" inputmode="numeric"></label>
+        </div>
+        <label>Stundenkonto-Startwert (h)<input type="number" step="0.25" data-k="saldo0" inputmode="decimal"></label>
+        <p class="note">Soll pro Monat = Wochenstunden × 52 ÷ 12. Ein Urlaubs- oder Krankheitstag zählt Wochenstunden ÷ Arbeitstage.</p>
+      </form>
+    </div>
+    <div class="card">
+      <h2>Steuer &amp; Versicherung</h2>
+      <form onsubmit="return false">
+        <div class="row">
+          <label>Steuerklasse<select data-k="stkl"><option value="1">I</option><option value="2">II</option><option value="3">III</option><option value="4">IV</option></select></label>
+          <label>Kirchensteuer<select data-k="kist"><option value="9">9 %</option><option value="8">8 % (BY, BW)</option><option value="0">keine</option></select></label>
+        </div>
+        <div class="row">
+          <label>Rentenversicherung AN (%)<input type="number" step="0.1" data-k="rv" inputmode="decimal"></label>
+          <label>Krankenversicherung selbst (€/Monat)<input type="number" step="0.01" data-k="kv" inputmode="decimal"></label>
+        </div>
+        <label class="chk"><input type="checkbox" data-k="midi"> Übergangsbereich (603–2.000 €) anwenden</label>
+        <label class="chk"><input type="checkbox" data-k="kvVsp"> Krankenversicherung beim Lohnsteuerabzug berücksichtigen</label>
+        <p class="note">Werkstudenten zahlen nur Rentenversicherung. Die Krankenversicherung zahlst du selbst, sie wird nach dem Netto abgezogen, damit du siehst, was wirklich übrig bleibt.</p>
+      </form>
+    </div>
+    <div class="card">
+      <h2>Vorlesungszeiten</h2>
+      <div id="sems"></div>
+      <button id="addsem">Zeitraum hinzufügen</button>
+      <p class="note">In diesen Zeiträumen warnt die App, wenn du mehr als 20 h pro Woche arbeitest.</p>
+    </div>
+    <div class="card">
+      <h2>Sync zwischen Geräten</h2>
+      <p class="note" style="margin:0 0 10px">Auf dem ersten Gerät erzeugst du einen Code. Auf jedem weiteren Gerät gibst du denselben Code ein. Behandle ihn wie ein Passwort: Wer ihn kennt, sieht deine Daten.</p>
+      <label>Dein Sync-Code<input id="scode" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="xxxx-xxxx-xxxx-xxxx-xxxx-xxxx"></label>
+      <div class="acts" style="margin-top:10px"><button class="pri" id="sset">Code verwenden</button><button id="snew">Neuen Code erzeugen</button><button id="scopy">Kopieren</button></div>
+    </div>
+    <div class="card">
+      <h2>Sicherung</h2>
+      <div class="acts"><button id="bexp">Backup speichern (JSON)</button><label class="btn" style="display:flex;align-items:center;color:var(--ink);font-size:16px">Backup laden<input type="file" id="bimp" accept=".json,application/json" hidden></label></div>
+      <p class="note" id="syncnote"></p>
+    </div>
+  </div>
+</section>
+</main>
+<div id="toast" role="status"><span id="tmsg"></span><button id="tundo" hidden>Rückgängig</button></div>
+
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const eur=n=>(+n||0).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
+const num=(n,d=2)=>(+n||0).toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d});
+const hh=n=>(n<-0.004?'−':n>0.004?'+':'')+num(Math.abs(n))+' h';
+const h0=n=>num(n)+' h';
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const mk=d=>d.getFullYear()+'-'+pad(d.getMonth()+1);
+const MON=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+const WD=['So','Mo','Di','Mi','Do','Fr','Sa'];
+const DEF={wh:18,tage:3,gehalt:1239.57,rate:15.84,ot:'paid',zus:0,urlaub:15,saldo0:0,stkl:1,kist:9,rv:9.3,kv:150,midi:true,kvVsp:false,sem:[]};
+const LK='stunden-lohn-v1', CK='stunden-lohn-code';
+const SB_RAW=['https://vxafqgzyfnnyubpdjpqs.supabase.co','sb_publishable_LwjS2DntBVsjnlRFWqZVTg_Ie9vLS8f'], SB_URL=SB_RAW[0].startsWith('__')?'':SB_RAW[0], SB_KEY=SB_RAW[1].startsWith('__')?'':SB_RAW[1];
+let code='';try{code=localStorage.getItem(CK)||''}catch(e){}
+let S={...DEF}, M={}, kind='a', editId=null, undo=null;
+const today=new Date(); let cur=new Date(today.getFullYear(),today.getMonth(),1); let yr=today.getFullYear();
+
+/* ---------- Speicher ---------- */
+try{const c=JSON.parse(localStorage.getItem(LK)||'null');if(c){S={...DEF,...c.S};M=c.M||{}}}catch(e){}
+const cache=()=>{try{localStorage.setItem(LK,JSON.stringify({S,M}))}catch(e){}};
+const saveMonth=k=>scheduleSync();
+const saveSettings=()=>{S._u=Date.now();scheduleSync()};
+function setSync(c,t){$('#sync').className='pill '+c;$('#sync span').textContent=t;$('#syncnote').textContent=c==='ok'?'Deine Daten werden über deinen Sync-Code zwischen deinen Geräten abgeglichen.':(code?'Gerade nur auf diesem Gerät gespeichert. Sobald du online bist, wird abgeglichen.':'Noch kein Sync-Code: Daten liegen nur auf diesem Gerät.')}
+
+/* ---------- Berechnung ---------- */
+const entries=k=>Object.entries((M[k]&&M[k].e)||{}).filter(([,e])=>!e.del).map(([id,e])=>({id,...e})).sort((a,b)=>(a.d+a.s).localeCompare(b.d+b.s));
+const dayH=()=>S.wh/Math.max(1,S.tage);
+function hrs(e){
+  if(e.k!=='a') return dayH();
+  const[a,b]=(e.s||'0:0').split(':').map(Number),[c,d]=(e.t||'0:0').split(':').map(Number);
+  let m=(c*60+d)-(a*60+b); if(m<0)m+=1440; return Math.max(0,m-(+e.p||0))/60;
+}
+const soll=()=>S.wh*52/12;
+function month(k){
+  const E=entries(k); let ist=0,u=0,kr=0,ar=0;
+  for(const e of E){ist+=hrs(e); if(e.k==='u')u++; else if(e.k==='k')kr++; else ar+=hrs(e)}
+  const[y,m]=k.split('-').map(Number), dim=new Date(y,m,0).getDate();
+  const isCur=k===mk(today), sl=soll(), slBis=isCur?sl*today.getDate()/dim:sl;
+  return {E,ist,ar,u,kr,sl,slBis,isCur};
+}
+function chain(){ // Stundenkonto und ausgezahlte Stunden je Monat
+  const out={}; let konto=+S.saldo0||0;
+  const keys=Object.keys(M).filter(k=>entries(k).length&&k<=mk(today)).sort();
+  for(const k of keys){
+    const r=month(k); let paid=0;
+    if(r.isCur){ // laufender Monat: vorläufig
+      const over=Math.max(0,r.ist-r.sl);
+      if(S.ot==='paid'){const use=Math.min(over,Math.max(0,-konto));paid=over-use}
+      out[k]={...r,diff:r.ist-r.slBis,paid,konto:konto+(r.ist-r.slBis)-paid};
+      continue;
+    }
+    const diff=r.ist-r.sl;
+    if(S.ot==='paid'&&diff>0){const use=Math.min(diff,Math.max(0,-konto));konto+=use;paid=diff-use}
+    else konto+=diff;
+    out[k]={...r,diff,paid,konto};
+  }
+  return out;
+}
+function tarif(x){x=Math.floor(x);if(x<=12348)return 0;
+  if(x<=17799){const y=(x-12348)/1e4;return Math.floor((914.51*y+1400)*y)}
+  if(x<=69878){const z=(x-17799)/1e4;return Math.floor((173.10*z+2397)*z+1034.87)}
+  if(x<=277825)return Math.floor(.42*x-11135.63);return Math.floor(.45*x-19470.38)}
+const r2=n=>Math.round(n*100)/100;
+function netto(B){
+  const G=603; let rv;
+  if(B<=G) rv=B*0.036; else if(S.midi&&B<=2000) rv=2000/(2000-G)*(B-G)*S.rv/100; else rv=B*S.rv/100;
+  rv=r2(rv);
+  const A=B*12, vsp=rv*12+(S.kvVsp?S.kv*12:0);
+  const st=+S.stkl, zve=A-1230-36-vsp-(st===2?4260:0);
+  const est=st===3?2*tarif(zve/2):tarif(zve);
+  const lst=Math.floor(est/12*100)/100, fg=st===3?40700:20350;
+  const soli=est>fg?r2(Math.min(.055*est,.119*(est-fg))/12):0;
+  const kist=r2(lst*S.kist/100), net=r2(B-rv-lst-soli-kist);
+  return {B,rv,lst,soli,kist,net,frei:r2(net-S.kv)};
+}
+const brutto=paid=>r2(+S.gehalt+(S.ot==='paid'?paid*S.rate*(1+S.zus/100):0));
+const inLec=d=>S.sem.some(p=>p.von&&p.bis&&d>=p.von&&d<=p.bis);
+function weeksOf(k){
+  const[y,m]=k.split('-').map(Number); const first=new Date(y,m-1,1), last=new Date(y,m,0);
+  let s=new Date(first); s.setDate(s.getDate()-((s.getDay()+6)%7));
+  const all={}; for(const key of Object.keys(M)) for(const e of entries(key)) if(e.k==='a') all[e.d]=(all[e.d]||0)+hrs(e);
+  const W=[];
+  while(s<=last){let h=0,lec=false;const e=new Date(s);e.setDate(e.getDate()+6);
+    for(let i=0;i<7;i++){const d=new Date(s);d.setDate(d.getDate()+i);const id=ymd(d);h+=all[id]||0;if(inLec(id))lec=true}
+    W.push({from:new Date(s),to:e,h,lec}); s.setDate(s.getDate()+7)}
+  return W;
+}
+
+/* ---------- Ansicht Monat ---------- */
+function renderMonth(){
+  const k=mk(cur), C=chain(), r=C[k]||{...month(k),diff:0,paid:0,konto:null};
+  $('#mname').textContent=MON[cur.getMonth()]+' '+cur.getFullYear();
+  const B=brutto(r.paid||0), n=netto(B);
+  $('#net').textContent=eur(n.net);
+  $('#netsub').textContent=`Brutto ${eur(B)} · nach deiner Krankenversicherung bleiben ca. ${eur(n.frei)}`+(r.isCur?' · Monat läuft noch':'');
+  const kontoNow=Object.values(C).filter(x=>!x.isCur).pop();
+  const kn=r.konto!=null?r.konto:(kontoNow?kontoNow.konto:+S.saldo0);
+  const uY=Object.keys(M).filter(x=>x.startsWith(cur.getFullYear()+'-')).reduce((a,x)=>a+month(x).u,0);
+  $('#kpis').innerHTML=[
+    ['Gearbeitet',h0(r.ar)],
+    [r.isCur?'Soll bis heute':'Soll',h0(r.slBis)],
+    [r.isCur?'Plus/Minus bis heute':'Plus/Minus',r.E.length?hh(r.ist-r.slBis):'–',(r.ist-r.slBis)>=0||!r.E.length?'plus':'minus'],
+    ['Stundenkonto',hh(kn),kn>=0?'plus':'minus'],
+    ['Ausgezahlte Überstunden',h0(r.paid||0)],
+    ['Urlaub '+cur.getFullYear(),uY+' / '+S.urlaub+' Tage'],
+    ['Krank (Monat)',r.kr+' Tage']
+  ].map(([l,v,c])=>`<div class="kpi"><span class="lbl">${esc(l)}</span><b class="${c||''}">${esc(v)}</b></div>`).join('');
+  const W=weeksOf(k), mx=Math.max(26,...W.map(w=>w.h)), bad=W.filter(w=>w.lec&&w.h>20);
+  $('#warn').innerHTML=bad.length?`<div class="alert">Achtung: In ${bad.length===1?'einer Woche':bad.length+' Wochen'} der Vorlesungszeit hast du mehr als 20 h gearbeitet (${bad.map(w=>esc(w.from.getDate()+'.'+(w.from.getMonth()+1)+'.')+': '+esc(h0(w.h))).join(', ')}). Das kann deinen Werkstudentenstatus gefährden.</div>`:'';
+  $('#weeks').innerHTML=W.map(w=>{const warn=w.lec&&w.h>20;
+    return `<div class="wk"><span>${w.from.getDate()}.${w.from.getMonth()+1}.–${w.to.getDate()}.${w.to.getMonth()+1}.${w.lec?'<span class="lec">Vorlesung</span>':''}</span><div class="bar"><span class="${warn?'warn':''}" style="width:${(w.h/mx*100).toFixed(1)}%"></span><em style="left:${(20/mx*100).toFixed(1)}%"></em></div><span class="r ${warn?'minus':''}">${esc(h0(w.h))}</span></div>`}).join('');
+  $('#ded').innerHTML=[['Brutto',n.B],['Rentenversicherung',-n.rv],['Lohnsteuer',-n.lst],['Solidaritätszuschlag',-n.soli],['Kirchensteuer',-n.kist]].map(([l,v])=>`<tr><td>${l}</td><td>${eur(v)}</td></tr>`).join('')
+    +`<tr class="t"><td>Netto (Auszahlung)</td><td>${eur(n.net)}</td></tr><tr><td>Krankenversicherung (selbst)</td><td>${eur(-S.kv)}</td></tr><tr class="t"><td>Bleibt dir</td><td>${eur(n.frei)}</td></tr>`;
+  $('#list').innerHTML=r.E.length?r.E.map(e=>{const d=pd(e.d);
+    const what=e.k==='a'?`${esc(e.s)}–${esc(e.t)}${+e.p?' · '+esc(e.p)+' Min. Pause':''}`:(e.k==='u'?'Urlaub':'Krank');
+    return `<li data-id="${esc(e.id)}"><span class="d">${d.getDate()}<small>${WD[d.getDay()]}</small></span><span><span>${what}</span>${e.k!=='a'?`<span class="tag ${e.k}">${e.k==='u'?'Urlaub':'Krank'}</span>`:''}<span class="n">${esc(e.n||'')}</span></span><span class="h">${esc(h0(hrs(e)))}</span></li>`}).join('')
+    :'<li class="empty" style="display:block;cursor:default">Noch keine Einträge in diesem Monat. Trag rechts deine erste Schicht ein.</li>';
+}
+function prevForm(){
+  const e={k:kind,s:$('#fs').value,t:$('#fe').value,p:$('#fp').value};
+  $('#fprev').textContent=kind==='a'?'Dauer: '+h0(hrs(e)):'Zählt mit '+h0(dayH())+' für den Tag';
+}
+function setKind(k){kind=k;$$('#kind button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));$('#times').hidden=k!=='a';prevForm()}
+function resetForm(){editId=null;$('#ftitle').textContent='Eintrag hinzufügen';$('#fcancel').hidden=$('#fdel').hidden=true;$('#fn').value='';
+  const inM=mk(today)===mk(cur);$('#fd').value=inM?ymd(today):ymd(cur);setKind('a')}
+function edit(id){const k=Object.keys(M).find(x=>M[x].e&&M[x].e[id]&&!M[x].e[id].del);if(!k)return;const e=M[k].e[id];editId=id;
+  $('#ftitle').textContent='Eintrag bearbeiten';$('#fd').value=e.d;$('#fs').value=e.s||'08:00';$('#fe').value=e.t||'14:00';$('#fp').value=e.p||0;$('#fn').value=e.n||'';
+  $('#fcancel').hidden=$('#fdel').hidden=false;setKind(e.k);$('#f').scrollIntoView({behavior:'smooth',block:'center'})}
+function removeId(id){for(const k of Object.keys(M)) if(M[k].e&&M[k].e[id]&&!M[k].e[id].del){const e=M[k].e[id];M[k].e[id]={del:1,u:Date.now()};saveMonth(k);return{k,e}}}
+function toast(msg,canUndo){$('#tmsg').textContent=msg;$('#tundo').hidden=!canUndo;$('#toast').style.display='flex';clearTimeout(toast.t);toast.t=setTimeout(()=>{$('#toast').style.display='none';undo=null},5000)}
+
+$('#f').addEventListener('submit',ev=>{ev.preventDefault();const d=$('#fd').value;if(!d)return;
+  if(kind==='a'&&hrs({k:'a',s:$('#fs').value,t:$('#fe').value,p:$('#fp').value})<=0){toast('Bitte Beginn und Ende prüfen');return}
+  if(editId)removeId(editId);
+  const id=editId||('e'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)), k=d.slice(0,7);
+  M[k]=M[k]||{e:{}};M[k].e=M[k].e||{};
+  M[k].e[id]=kind==='a'?{d,k:'a',s:$('#fs').value,t:$('#fe').value,p:+$('#fp').value||0,n:$('#fn').value.trim(),u:Date.now()}:{d,k:kind,n:$('#fn').value.trim(),u:Date.now()};
+  saveMonth(k);const p=pd(d);cur=new Date(p.getFullYear(),p.getMonth(),1);
+  toast(editId?'Geändert':'Gespeichert');resetForm();render();
+});
+$('#fdel').addEventListener('click',()=>{const r=removeId(editId);undo=r;resetForm();render();toast('Eintrag gelöscht',true)});
+$('#tundo').addEventListener('click',()=>{if(!undo)return;const{k,e}=undo;M[k]=M[k]||{e:{}};M[k].e['e'+Date.now().toString(36)]={...e,u:Date.now()};saveMonth(k);undo=null;$('#toast').style.display='none';render()});
+$('#fcancel').addEventListener('click',resetForm);
+$('#kind').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setKind(b.dataset.k)});
+['#fs','#fe','#fp'].forEach(s=>$(s).addEventListener('input',()=>{
+  if(s!=='#fp'){const m=hrs({k:'a',s:$('#fs').value,t:$('#fe').value,p:0})*60;$('#fp').value=m>540?45:m>360?30:0}prevForm()}));
+$('#list').addEventListener('click',e=>{const li=e.target.closest('li[data-id]');if(li)edit(li.dataset.id)});
+$('#prev').addEventListener('click',()=>{cur=new Date(cur.getFullYear(),cur.getMonth()-1,1);resetForm();render()});
+$('#next').addEventListener('click',()=>{cur=new Date(cur.getFullYear(),cur.getMonth()+1,1);resetForm();render()});
+
+/* ---------- Ansicht Jahr ---------- */
+function yearRows(y){const C=chain();return MON.map((nm,i)=>{const k=y+'-'+pad(i+1), c=C[k];
+  if(!c) return {nm,k,none:true};const B=brutto(c.paid),n=netto(B);return {nm,k,...c,B,n}})}
+function renderYear(){
+  $('#yname').textContent=yr;const R=yearRows(yr),D=R.filter(r=>!r.none);
+  const sum=f=>D.reduce((a,r)=>a+f(r),0);
+  const u=sum(r=>r.u), last=D[D.length-1];
+  $('#ykpis').innerHTML=[['Netto gesamt (geschätzt)',eur(sum(r=>r.n.net))],['Brutto gesamt',eur(sum(r=>r.B))],['Stunden gearbeitet',h0(sum(r=>r.ar))],['Stundenkonto',last?hh(last.konto):'–',last&&last.konto<0?'minus':'plus'],['Urlaub übrig',(S.urlaub-u)+' von '+S.urlaub+' Tagen'],['Krankheitstage',sum(r=>r.kr)+' Tage']]
+    .map(([l,v,c])=>`<div class="kpi"><span class="lbl">${l}</span><b class="${c||''}">${esc(v)}</b></div>`).join('');
+  $('#ytab').innerHTML='<tr><th>Monat</th><th>Gearbeitet</th><th>Soll</th><th>Plus/Minus</th><th>Konto</th><th>Urlaub</th><th>Krank</th><th>Brutto</th><th>Netto (ca.)</th></tr>'
+   +R.map(r=>r.none?`<tr><td>${r.nm}</td><td colspan="8" style="text-align:left;color:var(--mu)">keine Einträge</td></tr>`
+     :`<tr><td>${r.nm}</td><td>${h0(r.ar)}</td><td>${h0(r.slBis)}</td><td class="${r.diff>=0?'plus':'minus'}">${hh(r.diff)}</td><td>${hh(r.konto)}</td><td>${r.u}</td><td>${r.kr}</td><td>${eur(r.B)}</td><td>${eur(r.n.net)}</td></tr>`).join('')
+   +`<tr class="t"><td>Summe</td><td>${h0(sum(r=>r.ar))}</td><td>${h0(sum(r=>r.slBis))}</td><td>${hh(sum(r=>r.diff))}</td><td></td><td>${u}</td><td>${sum(r=>r.kr)}</td><td>${eur(sum(r=>r.B))}</td><td>${eur(sum(r=>r.n.net))}</td></tr>`;
+}
+$('#yprev').addEventListener('click',()=>{yr--;renderYear()});$('#ynext').addEventListener('click',()=>{yr++;renderYear()});
+
+/* ---------- Einstellungen ---------- */
+function renderSettings(){
+  $$('[data-k]').forEach(i=>{if(i.closest('#kind'))return;const v=S[i.dataset.k];if(i.type==='checkbox')i.checked=!!v;else if(document.activeElement!==i)i.value=v});
+  $('#sems').innerHTML=S.sem.length?S.sem.map((p,i)=>`<div class="sem"><label>Von<input type="date" data-s="${i}" data-f="von" value="${esc(p.von)}"></label><label>Bis<input type="date" data-s="${i}" data-f="bis" value="${esc(p.bis)}"></label><button class="sm ghost" data-del="${i}" aria-label="Zeitraum entfernen">Entfernen</button></div>`).join(''):'<p class="note">Noch keine Vorlesungszeit eingetragen.</p>';
+}
+document.addEventListener('change',e=>{const i=e.target;
+  if(i.dataset.k&&!i.closest('#kind')){const k=i.dataset.k;S[k]=i.type==='checkbox'?i.checked:(i.tagName==='SELECT'&&k==='ot')?i.value:+i.value||0;saveSettings();render()}
+  if(i.dataset.s){S.sem[+i.dataset.s][i.dataset.f]=i.value;saveSettings();render()}});
+$('#addsem').addEventListener('click',()=>{const y=today.getFullYear();S.sem.push({von:'',bis:''});saveSettings();renderSettings()});
+$('#sems').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(b){S.sem.splice(+b.dataset.del,1);saveSettings();render()}});
+
+/* ---------- Export ---------- */
+async function save(filename,data){
+  try{const b=data instanceof Blob?data:new Blob([data]);const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
+  catch(e){toast('Speichern ist hier nicht möglich')}
+}
+function showText(t){$('#xout').innerHTML='<p class="note">Speichern geht hier nicht, kopiere den Text:</p><textarea readonly></textarea>';$('#xout textarea').value=t;location.hash!=='#monat'&&(location.hash='monat')}
+const csvCell=v=>{v=String(v??'');return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+function monthCsv(k){const E=entries(k);return ['Datum;Art;Beginn;Ende;Pause (Min.);Stunden;Notiz',...E.map(e=>[e.d,{a:'Arbeit',u:'Urlaub',k:'Krank'}[e.k],e.s||'',e.t||'',e.p||'',num(hrs(e)),e.n||''].map(csvCell).join(';'))].join('\n')}
+function monthText(k){const r=(chain()[k])||{...month(k),diff:0,paid:0},B=brutto(r.paid),n=netto(B);
+  return `Stunden ${MON[+k.slice(5)-1]} ${k.slice(0,4)}\n`+entries(k).map(e=>`${pd(e.d).toLocaleDateString('de-DE')}  ${e.k==='a'?e.s+'–'+e.t:(e.k==='u'?'Urlaub':'Krank')}  ${h0(hrs(e))}${e.n?'  '+e.n:''}`).join('\n')
+   +`\n\nGearbeitet: ${h0(r.ar)}\nSoll: ${h0(r.slBis)}\nPlus/Minus: ${hh(r.diff)}\nBrutto: ${eur(B)}\nNetto (geschätzt): ${eur(n.net)}`}
+$('#xcsv').addEventListener('click',()=>{const k=mk(cur);save(`Stunden-${k}.csv`,'﻿'+monthCsv(k),monthCsv(k))});
+$('#xcopy').addEventListener('click',async()=>{const t=monthText(mk(cur));try{await navigator.clipboard.writeText(t);toast('In die Zwischenablage kopiert')}catch(e){showText(t)}});
+$('#ycsv').addEventListener('click',()=>{const R=yearRows(yr).filter(r=>!r.none);
+  const t=['Monat;Gearbeitet;Soll;Plus/Minus;Konto;Urlaub;Krank;Brutto;Netto geschätzt',...R.map(r=>[r.nm,num(r.ar),num(r.slBis),num(r.diff),num(r.konto),r.u,r.kr,num(r.B),num(r.n.net)].join(';'))].join('\n');
+  save(`Stunden-${yr}.csv`,'﻿'+t,t)});
+function loadPdf(){return new Promise((ok,no)=>{if(window.jspdf)return ok(window.jspdf);const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';s.onload=()=>ok(window.jspdf);s.onerror=no;document.head.appendChild(s)})}
+async function pdf(title,head,rows,foot,name){
+  try{const{jsPDF}=await loadPdf();const d=new jsPDF({unit:'mm',format:'a4'});const W=[28,22,22,22,20,20,46];
+    let y=20;d.setFontSize(16);d.text(title,14,y);y+=8;d.setFontSize(9);d.setTextColor(110);d.text('Erstellt am '+today.toLocaleDateString('de-DE')+' · Netto ist eine Schätzung',14,y);d.setTextColor(0);y+=10;
+    const line=(cells,b)=>{d.setFont('helvetica',b?'bold':'normal');let x=14;cells.forEach((c,i)=>{d.text(String(c).slice(0,i===cells.length-1?40:18),x,y);x+=(W[i]||22)});y+=6;if(y>280){d.addPage();y=20}};
+    line(head,true);rows.forEach(r=>line(r));y+=4;foot.forEach(f=>line(f,true));
+    await save(name,d.output('blob'))}catch(e){toast('PDF konnte nicht erstellt werden')}}
+$('#xpdf').addEventListener('click',()=>{const k=mk(cur),r=(chain()[k])||{...month(k),diff:0,paid:0},B=brutto(r.paid),n=netto(B);
+  pdf(`Arbeitszeiten ${MON[cur.getMonth()]} ${cur.getFullYear()}`,['Datum','Art','Beginn','Ende','Pause','Std.','Notiz'],
+   entries(k).map(e=>[pd(e.d).toLocaleDateString('de-DE'),{a:'Arbeit',u:'Urlaub',k:'Krank'}[e.k],e.s||'',e.t||'',e.p?e.p+' min':'',num(hrs(e)),e.n||'']),
+   [['Gearbeitet',h0(r.ar)],['Soll',h0(r.slBis)],['Plus/Minus',hh(r.diff)],['Brutto',eur(B)],['Netto ca.',eur(n.net)]],`Stunden-${k}.pdf`)});
+$('#ypdf').addEventListener('click',()=>{const R=yearRows(yr).filter(r=>!r.none);
+  pdf(`Jahresübersicht ${yr}`,['Monat','Gearb.','Soll','+/−','Konto','Brutto','Netto ca.'],R.map(r=>[r.nm,num(r.ar),num(r.slBis),num(r.diff),num(r.konto),eur(r.B),eur(r.n.net)]),[],`Stunden-${yr}.pdf`)});
+$('#bexp').addEventListener('click',()=>{const t=JSON.stringify({app:'stunden-lohn',v:1,S,M},null,1);save(`Backup-Stunden-${ymd(today)}.json`,t,t)});
+$('#bimp').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;
+  try{const j=JSON.parse(await f.text());if(j.app!=='stunden-lohn')throw 0;const m=merge({S,M},{S:j.S||{},M:j.M||{}});S=m.S;M=m.M;S._u=Date.now();scheduleSync();render();toast('Backup geladen')}
+  catch(x){toast('Diese Datei ist kein gültiges Backup')}e.target.value=''});
+
+/* ---------- Navigation ---------- */
+function route(){const v=(location.hash||'#monat').slice(1);const ok=['monat','jahr','einstellungen'].includes(v)?v:'monat';
+  $$('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+ok));$$('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===ok))}
+function render(){renderMonth();renderYear();renderSettings()}
+addEventListener('hashchange',route);
+route();resetForm();render();
+
+/* ---------- Sync ---------- */
+function merge(a,b){
+  const sa=a.S||{},sb=b.S||{},S2=(sb._u||0)>(sa._u||0)?sb:sa,M2={};
+  for(const k of new Set([...Object.keys(a.M||{}),...Object.keys(b.M||{})])){
+    const ea=((a.M||{})[k]||{}).e||{},eb=((b.M||{})[k]||{}).e||{},e={};
+    for(const id of new Set([...Object.keys(ea),...Object.keys(eb)])){const x=ea[id],y=eb[id];e[id]=!x?y:!y?x:((y.u||0)>(x.u||0)?y:x)}
+    M2[k]={e}}
+  return {S:{...DEF,...S2,sem:Array.isArray(S2.sem)?S2.sem:[]},M:M2};
+}
+async function rpc(fn,body){
+  const h={'Content-Type':'application/json',apikey:SB_KEY};if(SB_KEY.startsWith('eyJ'))h.Authorization='Bearer '+SB_KEY;
+  const r=await fetch(SB_URL.replace(/\/$/,'')+'/rest/v1/rpc/'+fn,{method:'POST',headers:h,body:JSON.stringify(body)});
+  if(!r.ok)throw new Error('HTTP '+r.status);const t=await r.text();return t&&t!=='null'?JSON.parse(t):null}
+let syncing=false,again=false,sT;
+function scheduleSync(){cache();clearTimeout(sT);sT=setTimeout(sync,1200)}
+async function sync(){
+  if(!code||!SB_URL){setSync('lo',code?'Sync nicht eingerichtet':'Nur auf diesem Gerät');return}
+  if(syncing){again=true;return}syncing=true;setSync('','Synchronisiere…');
+  try{const remote=(await rpc('get_data',{p_code:code}))||{};
+    const m=merge({S,M},{S:remote.S||{},M:remote.M||{}});
+    if(JSON.stringify(m)!==JSON.stringify(merge({S:{},M:{}},{S:remote.S||{},M:remote.M||{}})))await rpc('put_data',{p_code:code,p_data:{S:m.S,M:m.M}});
+    S=m.S;M=m.M;cache();render();
+    setSync('ok','Synchronisiert '+new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}))}
+  catch(e){console.warn(e);setSync('lo','Offline – lokal gespeichert')}
+  syncing=false;if(again){again=false;sync()}
+}
+const AB='abcdefghjkmnpqrstuvwxyz23456789';
+function newCode(){const r=crypto.getRandomValues(new Uint8Array(24));let c='';r.forEach((b,i)=>{c+=(i&&i%4===0?'-':'')+AB[b%AB.length]});return c}
+const normCode=v=>v.trim().toLowerCase().replace(/[^a-z0-9-]/g,'');
+function useCode(c){if(c.replace(/-/g,'').length<20){toast('Der Code ist zu kurz');return}
+  code=c;try{localStorage.setItem(CK,c)}catch(e){}$('#scode').value=c;toast('Sync-Code gespeichert');sync()}
+$('#scode').value=code;
+$('#sset').addEventListener('click',()=>useCode(normCode($('#scode').value)));
+$('#snew').addEventListener('click',()=>{if(code&&!$('#snew').dataset.sure){$('#snew').dataset.sure=1;$('#snew').textContent='Wirklich? Altes Gerät verliert Sync';return}delete $('#snew').dataset.sure;$('#snew').textContent='Neuen Code erzeugen';useCode(newCode())});
+$('#scopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(code||$('#scode').value);toast('Code kopiert')}catch(e){$('#scode').select();toast('Bitte markierten Code kopieren')}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
+setInterval(()=>{if(!document.hidden)sync()},60000);
+sync();
+}
+</script>
+</body>
+</html>
